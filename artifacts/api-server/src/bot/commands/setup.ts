@@ -14,17 +14,17 @@ export async function handleSetup(message: Message): Promise<void> {
   }
 
   const embed = new EmbedBuilder()
-    .setTitle("🛒 Redeem Your Code")
+    .setTitle("Redeem a code")
     .setDescription(
-      "If you have received a code, click the button below to redeem it and get access to your private channel.\n\n**Available products:**\n🍿 Crunchyroll\n🎬 Netflix\n🎮 Roblox"
+      "Please click on the button below to redeem your code and get access to your private channel."
     )
     .setColor(0x5865f2)
-    .setFooter({ text: "Each code is single-use and tied to your account." });
+    .setFooter({ text: `${message.guild?.name ?? "Server"} | Codes are single-use and tied to your account.` });
 
   const redeemButton = new ButtonBuilder()
     .setCustomId("open_redeem_modal")
-    .setLabel("Redeem Code")
-    .setStyle(ButtonStyle.Primary)
+    .setLabel("Redeem a code")
+    .setStyle(ButtonStyle.Secondary)
     .setEmoji("🎟️");
 
   const row = new ActionRowBuilder<ButtonBuilder>().addComponents(redeemButton);
