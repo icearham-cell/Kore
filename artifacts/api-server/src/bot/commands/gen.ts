@@ -20,7 +20,7 @@ export async function handleGen(message: Message, args: string[]): Promise<void>
 
   try {
     await message.author.send(
-      `🎁 Here is your code for **${product}**:\n\`\`\`${code}\`\`\`\nGo to the redeem channel and type:\n\`.redeem ${code}\`\n\n⚠️ This code is tied to your account — only you can redeem it.`
+      `🎁 Here is your code for **${product}**:\n\`\`\`${code}\`\`\`\nGo to the redeem channel, click the **🎟️ Redeem a code** button, and paste your code.\n\n⚠️ This code is tied to your account — only you can redeem it.`
     );
     await message.reply(`✅ Your code has been sent to your DMs!`);
   } catch {
