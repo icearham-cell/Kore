@@ -6,6 +6,9 @@ const PRODUCTS = ["crunchyroll", "netflix", "roblox"];
 // Generated codes waiting to be redeemed: code -> { userId, product }
 const pendingCodes = new Map<string, { userId: string; product: string }>();
 
+// Latest code per user so the modal can be pre-filled
+const userLatestCode = new Map<string, string>();
+
 // Redeemed codes (already used)
 const usedCodes = new Set<string>();
 
@@ -16,7 +19,12 @@ export function isValidProduct(product: string): boolean {
 export function generateCode(userId: string, product: string): string {
   const code = crypto.randomBytes(6).toString("hex").toUpperCase();
   pendingCodes.set(code, { userId, product: product.toLowerCase() });
+  userLatestCode.set(userId, code);
   return code;
+}
+
+export function getUserLatestCode(userId: string): string | undefined {
+  return userLatestCode.get(userId);
 }
 
 export function redeemCode(

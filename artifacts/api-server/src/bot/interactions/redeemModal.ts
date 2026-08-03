@@ -11,20 +11,24 @@ import {
   ButtonBuilder,
   ButtonStyle,
 } from "discord.js";
-import { redeemCode } from "../data/store.js";
+import { redeemCode, getUserLatestCode } from "../data/store.js";
 
 export async function handleRedeemButton(interaction: ButtonInteraction): Promise<void> {
   const modal = new ModalBuilder()
     .setCustomId("redeem_modal")
     .setTitle("Redeem Your Code");
 
+  const prefilled = getUserLatestCode(interaction.user.id);
+
   const codeInput = new TextInputBuilder()
     .setCustomId("redeem_code_input")
-    .setLabel("Paste your code below")
+    .setLabel("Your code")
     .setStyle(TextInputStyle.Short)
     .setPlaceholder("e.g. A3F9C2B1D4E7")
     .setRequired(true)
     .setMaxLength(20);
+
+  if (prefilled) codeInput.setValue(prefilled);
 
   modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(codeInput));
   await interaction.showModal(modal);
