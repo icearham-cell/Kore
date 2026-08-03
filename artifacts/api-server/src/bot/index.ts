@@ -1,8 +1,9 @@
-import { Client, GatewayIntentBits, Partials, Events, ButtonInteraction } from "discord.js";
+import { Client, GatewayIntentBits, Partials, Events, ButtonInteraction, ModalSubmitInteraction } from "discord.js";
 import { logger } from "../lib/logger.js";
 import { handleGen } from "./commands/gen.js";
-import { handleRedeem } from "./commands/redeem.js";
+import { handleSetup } from "./commands/setup.js";
 import { handleCloseButton } from "./interactions/closeButton.js";
+import { handleRedeemButton, handleRedeemModalSubmit } from "./interactions/redeemModal.js";
 
 const PREFIX = ".";
 
@@ -37,8 +38,8 @@ export function startBot(): void {
     try {
       if (command === "gen") {
         await handleGen(message, args);
-      } else if (command === "redeem") {
-        await handleRedeem(message, args);
+      } else if (command === "setup") {
+        await handleSetup(message);
       }
     } catch (err) {
       logger.error({ err, command }, "Error handling command");
@@ -46,15 +47,22 @@ export function startBot(): void {
   });
 
   client.on(Events.InteractionCreate, async (interaction) => {
-    if (!interaction.isButton()) return;
-    const btn = interaction as ButtonInteraction;
-
     try {
-      if (btn.customId.startsWith("close_ticket:")) {
-        await handleCloseButton(btn);
+      if (interaction.isButton()) {
+        const btn = interaction as ButtonInteraction;
+        if (btn.customId === "open_redeem_modal") {
+          await handleRedeemButton(btn);
+        } else if (btn.customId.startsWith("close_ticket:")) {
+          await handleCloseButton(btn);
+        }
+      } else if (interaction.isModalSubmit()) {
+        const modal = interaction as ModalSubmitInteraction;
+        if (modal.customId === "redeem_modal") {
+          await handleRedeemModalSubmit(modal);
+        }
       }
     } catch (err) {
-      logger.error({ err, customId: btn.customId }, "Error handling button interaction");
+      logger.error({ err }, "Error handling interaction");
     }
   });
 
