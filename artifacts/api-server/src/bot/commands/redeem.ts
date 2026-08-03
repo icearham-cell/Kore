@@ -10,7 +10,7 @@ import {
 import { redeemCode } from "../data/store.js";
 
 export async function handleRedeem(message: Message, args: string[]): Promise<void> {
-  const code = args[0];
+  const code = args[0]?.toUpperCase();
 
   if (!code) {
     await message.reply("Usage: `.redeem [code]`");
@@ -23,25 +23,27 @@ export async function handleRedeem(message: Message, args: string[]): Promise<vo
     return;
   }
 
-  const success = redeemCode(code, message.author.id);
+  const result = redeemCode(code, message.author.id);
 
-  if (!success) {
-    await message.reply("❌ That code has already been redeemed or is invalid.");
+  if (!result.valid) {
+    await message.reply(
+      "❌ Invalid or already used code. Make sure you're using your own code."
+    );
     return;
   }
 
   try {
-    // Create a private channel for this user
+    // Create a private ticket channel for this user
     const channel = await guild.channels.create({
-      name: `ticket-${message.author.username.toLowerCase().replace(/[^a-z0-9]/g, "")}`,
+      name: `ticket-${message.author.username.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20)}`,
       type: ChannelType.GuildText,
       permissionOverwrites: [
         {
-          id: guild.id, // @everyone — deny view
+          id: guild.id,
           deny: [PermissionFlagsBits.ViewChannel],
         },
         {
-          id: message.author.id, // the user — allow view + send
+          id: message.author.id,
           allow: [
             PermissionFlagsBits.ViewChannel,
             PermissionFlagsBits.SendMessages,
@@ -52,9 +54,9 @@ export async function handleRedeem(message: Message, args: string[]): Promise<vo
     });
 
     const embed = new EmbedBuilder()
-      .setTitle("🎟️ Code Redeemed Successfully!")
+      .setTitle(`🎟️ ${result.product!.charAt(0).toUpperCase() + result.product!.slice(1)} — Code Redeemed!`)
       .setDescription(
-        `Welcome, <@${message.author.id}>!\n\nYour code \`${code}\` has been redeemed. This is your private channel.\n\nWhen you're done, press the **Close** button below to close this ticket.`
+        `Welcome <@${message.author.id}>!\n\nYour code has been accepted. Staff will deliver your **${result.product}** shortly.\n\nWhen you're done, press **Close Ticket** below.`
       )
       .setColor(0x5865f2)
       .setTimestamp();
@@ -68,7 +70,7 @@ export async function handleRedeem(message: Message, args: string[]): Promise<vo
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(closeButton);
 
     await channel.send({ embeds: [embed], components: [row] });
-    await message.reply(`✅ Your private channel has been created: <#${channel.id}>`);
+    await message.reply(`✅ Your private channel is ready: <#${channel.id}>`);
   } catch (err) {
     console.error("Failed to create ticket channel:", err);
     await message.reply("❌ Failed to create your ticket channel. Please contact an admin.");

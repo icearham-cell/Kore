@@ -1,39 +1,31 @@
 import { Message } from "discord.js";
-import { popCode, hasProduct, loadProducts, saveProducts } from "../data/store.js";
+import { isValidProduct, generateCode } from "../data/store.js";
 
 export async function handleGen(message: Message, args: string[]): Promise<void> {
-  const product = args[0];
+  const product = args[0]?.toLowerCase();
 
   if (!product) {
-    await message.reply("Usage: `.gen [product]`");
+    await message.reply("Usage: `.gen [product]`\nAvailable: `crunchyroll`, `netflix`, `roblox`");
     return;
   }
 
-  if (!hasProduct(product)) {
-    await message.reply(`❌ Product **${product}** not found.`);
+  if (!isValidProduct(product)) {
+    await message.reply(
+      `❌ **${product}** is not available.\nAvailable products: \`crunchyroll\`, \`netflix\`, \`roblox\``
+    );
     return;
   }
 
-  const code = popCode(product);
-
-  if (!code) {
-    await message.reply(`❌ No codes available for **${product}** right now.`);
-    return;
-  }
+  const code = generateCode(message.author.id, product);
 
   try {
     await message.author.send(
-      `🎁 Here is your code for **${product}**:\n\`\`\`${code}\`\`\`\nTo use it, go to the redeem channel and type \`.redeem ${code}\``
+      `🎁 Here is your code for **${product}**:\n\`\`\`${code}\`\`\`\nGo to the redeem channel and type:\n\`.redeem ${code}\`\n\n⚠️ This code is tied to your account — only you can redeem it.`
     );
     await message.reply(`✅ Your code has been sent to your DMs!`);
   } catch {
     await message.reply(
       `❌ I couldn't DM you. Please enable DMs from server members and try again.`
     );
-    // Put the code back so it isn't lost
-    const store = loadProducts();
-    const key = product.toLowerCase();
-    store[key] = [code, ...(store[key] ?? [])];
-    saveProducts(store);
   }
 }

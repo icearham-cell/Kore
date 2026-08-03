@@ -1,50 +1,35 @@
-import { readFileSync, writeFileSync } from "fs";
-import { join } from "path";
+import crypto from "crypto";
 
-// products.json lives at the artifact root, alongside dist/
-const PRODUCTS_PATH = join(process.cwd(), "products.json");
+// Valid products
+const PRODUCTS = ["crunchyroll", "netflix", "roblox"];
 
-export type ProductStore = Record<string, string[]>;
+// Generated codes waiting to be redeemed: code -> { userId, product }
+const pendingCodes = new Map<string, { userId: string; product: string }>();
 
-// Codes that have been redeemed: code -> userId
-const redeemedCodes = new Map<string, string>();
+// Redeemed codes (already used)
+const usedCodes = new Set<string>();
 
-export function loadProducts(): ProductStore {
-  try {
-    return JSON.parse(readFileSync(PRODUCTS_PATH, "utf-8")) as ProductStore;
-  } catch {
-    return {};
-  }
+export function isValidProduct(product: string): boolean {
+  return PRODUCTS.includes(product.toLowerCase());
 }
 
-export function saveProducts(store: ProductStore): void {
-  writeFileSync(PRODUCTS_PATH, JSON.stringify(store, null, 2));
-}
-
-export function popCode(product: string): string | null {
-  const store = loadProducts();
-  const codes = store[product.toLowerCase()];
-  if (!codes || codes.length === 0) return null;
-  const code = codes.shift()!;
-  store[product.toLowerCase()] = codes;
-  saveProducts(store);
+export function generateCode(userId: string, product: string): string {
+  const code = crypto.randomBytes(6).toString("hex").toUpperCase();
+  pendingCodes.set(code, { userId, product: product.toLowerCase() });
   return code;
 }
 
-export function hasProduct(product: string): boolean {
-  const store = loadProducts();
-  return product.toLowerCase() in store;
-}
+export function redeemCode(
+  code: string,
+  userId: string
+): { valid: boolean; product?: string } {
+  if (usedCodes.has(code)) return { valid: false };
 
-export function redeemCode(code: string, userId: string): boolean {
-  if (redeemedCodes.has(code)) return false;
-  redeemedCodes.set(code, userId);
-  return true;
-}
+  const entry = pendingCodes.get(code);
+  if (!entry) return { valid: false };
+  if (entry.userId !== userId) return { valid: false };
 
-export function isCodeValid(code: string): boolean {
-  // Load all products and check if this code exists anywhere
-  const store = loadProducts();
-  // Also allow already-sent codes that haven't been redeemed yet
-  return !redeemedCodes.has(code);
+  pendingCodes.delete(code);
+  usedCodes.add(code);
+  return { valid: true, product: entry.product };
 }
