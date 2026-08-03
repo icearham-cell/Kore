@@ -58,9 +58,32 @@ export async function handleRedeemModalSubmit(
   await interaction.deferReply({ ephemeral: true });
 
   try {
+    // Find a category named "Tickets" (case-insensitive)
+    const category = guild.channels.cache.find(
+      (c) => c.type === ChannelType.GuildCategory && c.name.toLowerCase() === "tickets"
+    );
+
+    // Find all staff roles (any role with moderation-level permissions)
+    const staffRoles = guild.roles.cache.filter((role) =>
+      role.permissions.has(PermissionFlagsBits.KickMembers) ||
+      role.permissions.has(PermissionFlagsBits.BanMembers) ||
+      role.permissions.has(PermissionFlagsBits.ManageMessages) ||
+      role.permissions.has(PermissionFlagsBits.Administrator)
+    );
+
+    const staffOverwrites = staffRoles.map((role) => ({
+      id: role.id,
+      allow: [
+        PermissionFlagsBits.ViewChannel,
+        PermissionFlagsBits.SendMessages,
+        PermissionFlagsBits.ReadMessageHistory,
+      ],
+    }));
+
     const channel = await guild.channels.create({
       name: `ticket-${interaction.user.username.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20)}`,
       type: ChannelType.GuildText,
+      parent: category?.id,
       permissionOverwrites: [
         {
           id: guild.id,
@@ -74,6 +97,7 @@ export async function handleRedeemModalSubmit(
             PermissionFlagsBits.ReadMessageHistory,
           ],
         },
+        ...staffOverwrites,
       ],
     });
 
